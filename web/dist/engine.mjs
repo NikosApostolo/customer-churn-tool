@@ -121,13 +121,22 @@ export function prepare(file, { label, schema } = {}) {
   if (ids.some(id => !id) || new Set(ids).size !== ids.length) {
     throw new Error('Every customer ID must be filled and unique.');
   }
+  let y = null;
+  if (label) {
+    if (rows.length < 100) throw new Error('To learn from outcomes, include at least 100 historical customers.');
+    y = rows.map(row => targets.get(row[indexes.get(label)].trim().toLowerCase()));
+    if (y.includes(undefined)) throw new Error('Use Yes/No, True/False, 1/0 or Left/Stayed for every churn outcome.');
+    const count = y.reduce((sum, value) => sum + value, 0);
+    if (count < 20 || y.length - count < 20) throw new Error('Include at least 20 customers who left and 20 who stayed.');
+  }
   const known = [...NUMERIC, ...CATEGORIES].filter(name => name !== label && indexes.has(name));
   if (!schema) {
     schema = known.map(name => ({ name, numeric: NONNEGATIVE.has(name) }));
     if (!schema.length) {
+      const fittingRows = y ? splits(y).train.map(index => rows[index]) : rows;
       for (const [index, name] of names.entries()) {
-        if (name === label || name === 'Churn' || name === 'customerID' || excluded.test(name)) continue;
-        const values = rows.map(row => rawValue(row[index])).filter(value => value !== null);
+        if (name === label || name === 'Churn' || name === 'customerID' || excluded.test(name.replace(/([a-z0-9])([A-Z])/g, '$1 $2'))) continue;
+        const values = fittingRows.map(row => rawValue(row[index])).filter(value => value !== null);
         if (!values.length) continue;
         const numeric = values.every(value => number(value) !== null);
         if (numeric || new Set(values).size <= Math.min(50, Math.max(2, Math.floor(values.length / 5)))) {
@@ -157,14 +166,6 @@ export function prepare(file, { label, schema } = {}) {
     }
   }
   const ignored = names.filter(name => name !== 'customerID' && name !== label && !schema.some(field => field.name === name));
-  let y = null;
-  if (label) {
-    if (rows.length < 100) throw new Error('To learn from outcomes, include at least 100 historical customers.');
-    y = rows.map(row => targets.get(row[indexes.get(label)].trim().toLowerCase()));
-    if (y.includes(undefined)) throw new Error('Use Yes/No, True/False, 1/0 or Left/Stayed for every churn outcome.');
-    const count = y.reduce((sum, value) => sum + value, 0);
-    if (count < 20 || y.length - count < 20) throw new Error('Include at least 20 customers who left and 20 who stayed.');
-  }
   return { X, y, ids, schema, invalid, ignored, inferred: !known.length, hasIDs: indexOfId !== undefined };
 }
 
