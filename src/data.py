@@ -6,6 +6,9 @@ from urllib.request import urlopen
 
 import numpy as np
 import pandas as pd
+from sklearn.model_selection import train_test_split
+
+SPLIT_SEED = 42
 
 SAMPLE_URL = (
     "https://raw.githubusercontent.com/IBM/telco-customer-churn-on-icp4d/"
@@ -94,6 +97,16 @@ def load_sample() -> tuple[pd.DataFrame, str]:
         return synthetic_sample(), "SYNTHETIC offline demo — not the Telco dataset"
 
 
+def split_indices(y: pd.Series):
+    train_idx, test_idx = train_test_split(
+        np.arange(len(y)), test_size=0.2, stratify=y, random_state=SPLIT_SEED,
+    )
+    train_idx, val_idx = train_test_split(
+        train_idx, test_size=0.25, stratify=y.iloc[train_idx], random_state=SPLIT_SEED,
+    )
+    return train_idx, val_idx, test_idx
+
+
 def clean_data(frame: pd.DataFrame, infer: bool = False) -> tuple[pd.DataFrame, pd.Series, pd.Series, list[str]]:
     """Validate labels and formats without learning statistics from the data."""
     frame = normalize_columns(frame)
@@ -108,12 +121,12 @@ def clean_data(frame: pd.DataFrame, infer: bool = False) -> tuple[pd.DataFrame, 
     y = y.astype(int)
     if len(y.value_counts()) != 2 or y.value_counts().min() < 20:
         raise ValueError("Include both churn classes, with at least 20 customers in each.")
-    X, ids, notes = clean_features(frame, infer=infer)
+    X, ids, notes = clean_features(frame, infer=infer, fitting_rows=split_indices(y)[0] if infer else None)
     return X, y.reset_index(drop=True), ids, notes
 
 
 def clean_features(frame: pd.DataFrame, infer: bool = False,
-                   schema: pd.DataFrame | None = None) -> tuple[pd.DataFrame, pd.Series, list[str]]:
+                   schema: pd.DataFrame | None = None, fitting_rows=None) -> tuple[pd.DataFrame, pd.Series, list[str]]:
     """Apply the same input rules to historical and scoring rows."""
     frame = normalize_columns(frame)
     if not 1 <= len(frame) <= 15000:
@@ -130,15 +143,16 @@ def clean_features(frame: pd.DataFrame, infer: bool = False,
         features = list(schema.columns)
         inferred_numbers = set(schema.select_dtypes(include="number").columns)
     elif infer and not features:
+        fitting = frame if fitting_rows is None else frame.iloc[fitting_rows]
         for col in frame:
-            words = set(re.findall(r"[a-z0-9]+", col.casefold()))
+            words = set(re.findall(r"[a-z0-9]+", re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", col).casefold()))
             if col in {"Churn", "customerID"} or words & {
                 "id", "name", "email", "address", "phone", "churn", "attrition",
                 "target", "label", "outcome", "status", "exit", "cancellation",
                 "retention", "probability", "prediction", "score", "reason",
             }:
                 continue
-            values = clean_text(frame[col]).dropna()
+            values = clean_text(fitting[col]).dropna()
             if values.empty:
                 continue
             if pd.to_numeric(values, errors="coerce").notna().all():

@@ -10,12 +10,11 @@ from sklearn.metrics import (
     average_precision_score, brier_score_loss, confusion_matrix,
     precision_score, recall_score,
 )
-from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from xgboost import XGBClassifier
 
-from src.data import NUMERIC
+from src.data import NUMERIC, split_indices
 
 SEED = 42
 
@@ -38,12 +37,7 @@ def make_preprocessor(X: pd.DataFrame) -> ColumnTransformer:
 
 def train_models(X: pd.DataFrame, y: pd.Series) -> dict[str, Any]:
     """Use 60% training, 20% validation and 20% testing, preserving class ratios."""
-    train_idx, test_idx = train_test_split(
-        np.arange(len(X)), test_size=0.2, stratify=y, random_state=SEED,
-    )
-    train_idx, val_idx = train_test_split(
-        train_idx, test_size=0.25, stratify=y.iloc[train_idx], random_state=SEED,
-    )
+    train_idx, val_idx, test_idx = split_indices(y)
     estimators = {
         "Logistic regression": LogisticRegression(max_iter=2000, random_state=SEED),
         "XGBoost": XGBClassifier(

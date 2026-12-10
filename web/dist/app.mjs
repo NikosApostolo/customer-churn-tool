@@ -128,7 +128,7 @@ async function load(action, options = {}) {
     showDataset(result);
     notice('');
   } catch (error) {
-    notice(error.message, true);
+    notice(data ? `${error.message} Still showing ${data.name}.` : error.message, true);
   } finally {
     setBusy(false);
   }
@@ -234,9 +234,14 @@ function renderBins() {
   }));
 }
 
-function renderList() {
+function filteredRankings() {
   const query = $('search').value.trim().toLowerCase();
-  const filtered = data.ranked.filter(row => (activeRange === null || binFor(row.risk) === activeRange) && row.id.toLowerCase().includes(query));
+  return data.ranked.filter(row => (activeRange === null || binFor(row.risk) === activeRange) && row.id.toLowerCase().includes(query));
+}
+
+function renderList() {
+  const filtered = filteredRankings();
+  $('export').disabled = filtered.length === 0;
   const start = page * pageSize;
   const rows = filtered.slice(start, start + pageSize);
   const body = $('rank-body');
@@ -302,7 +307,7 @@ async function renderCustomer(record) {
 }
 
 function exportCSV() {
-  const rows = data.ranked.map(({ id, risk }) => {
+  const rows = filteredRankings().map(({ id, risk }) => {
     const safe = /^[\s\uFEFF]*[=+@\-]/.test(id) ? `'${id}` : id;
     return `"${safe.replaceAll('"', '""')}",${risk.toFixed(8)}`;
   });

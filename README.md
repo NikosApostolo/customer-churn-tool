@@ -27,7 +27,7 @@ Identify customers at risk of leaving and test whether a retention offer could b
 
 | View | What it shows |
 | --- | --- |
-| **Customer risk** | See the distribution of estimated risk, filter or search the ranking, and download it as a CSV. Open a customer to see how the score changes when one input at a time is compared with a typical value. |
+| **Customer risk** | See the distribution of estimated risk, filter or search the ranking, and download all matching customers across pages as a CSV. Open a customer to see how the score changes when one input at a time is compared with a typical value. |
 | **Historical results** | Review observed churn, compare groups, and see how the models performed on held-out customers. This view appears when historical outcomes are available. |
 | **Retention plan** | Adjust the contact share, offer cost, customer value, assumed success rate, and optional budget. See the estimated gain or loss, the success rate needed to break even, and the zero-contact baseline. |
 
