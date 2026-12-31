@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Identify customers at risk of leaving and test whether a retention offer could be worth the cost.">
+  <meta name="description" content="When customers leave a service, that’s called churn. See who is most at risk and whether an offer could pay for itself.">
   <meta name="theme-color" content="#f5f7fc">
   <title>Telecom Churn Prediction</title>
   <link rel="stylesheet" href="./styles.css">
@@ -30,21 +30,22 @@
     <section id="landing">
       <div class="hero">
         <div class="hero-copy">
-          <h1>Telecom Churn<br><span>Prediction</span></h1>
-          <p>Identify customers at risk of leaving and test whether a retention offer could be worth the cost.</p>
+          <h1>Which customers<br>might <span>leave?</span></h1>
+          <p>Churn means losing a customer. See who is most at risk and whether an offer could pay for itself.</p>
         </div>
         <div class="card intake" id="intake">
-          <h2>Start an analysis</h2>
-          <p class="muted">Upload one CSV. The app detects the columns and chooses how to use them.</p>
+          <h2>Explore the telecom demo</h2>
+          <p class="muted">Explore IBM’s 7,043 sample records. No file needed.</p>
+          <button id="demo" class="button primary full" type="button">Try the demo</button>
+          <div class="upload-divider">or use your own data</div>
           <div id="dropzone" class="dropzone">
             <span class="upload-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
-            <button id="browse" class="button primary" type="button">Choose CSV</button>
+            <button id="browse" class="button secondary" type="button">Choose a CSV file</button>
             <input id="file" type="file" accept=".csv,text/csv,text/plain" tabindex="-1" hidden>
-            <span class="file-hint">CSV up to 10 MB and 15,000 rows</span>
+            <span class="file-hint">One file · up to 10 MB and 15,000 rows</span>
           </div>
-          <button id="demo" class="button secondary full" type="button">Try the demo</button>
           <details class="format-help">
             <summary>Which CSVs work?</summary>
             <p>Use a historical file with customer details and known churn outcomes to train a model. A CSV with the full IBM Telco or Churn Prediction 2020 inputs can be scored directly. After training, you can score a new CSV with the same inputs.</p>
@@ -54,15 +55,15 @@
       <section class="workflow" aria-label="What you can do">
         <article>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 19h16M7 16v-5m5 5V5m5 11V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <div><h2>Prioritize customers</h2><p>Filter the ranked list and export it when you’re ready.</p></div>
+          <div><h2>Find customers at risk</h2><p>Filter the ranked list and export it when you’re ready.</p></div>
         </article>
         <article>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="1.8"/><path d="m15 15 4 4m-11-8.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <div><h2>Review the signals</h2><p>Open an individual score to see which details move it.</p></div>
+          <div><h2>Explore a score</h2><p>Select a customer to see which details raise or lower the estimate.</p></div>
         </article>
         <article>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v15M7 20h10M5 7h14m-13 0-3 6h6L6 7Zm12 0-3 6h6l-3-6Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><h2>Check the economics</h2><p>Use the same ranking to compare offer costs with potential savings.</p></div>
+          <div><h2>Estimate savings</h2><p>Change the offer cost and success rate to see when you could lose money.</p></div>
         </article>
       </section>
     </section>
@@ -88,7 +89,8 @@
       <section id="risk" role="tabpanel" aria-labelledby="tab-risk">
         <div class="risk-grid">
           <div class="card chart-card">
-            <div class="section-head"><h2>Risk distribution</h2><p class="muted">Customers by estimated churn risk. Select a range to filter the list.</p></div>
+            <div class="section-head"><h2>Customers by risk level</h2><p class="muted">Each bar counts customers in a risk range. Select a bar to filter the list.</p></div>
+            <p id="risk-insight" class="insight"></p>
             <div id="risk-bins" class="bar-list"></div>
           </div>
           <div id="customer-card" class="card chart-card" tabindex="-1">
@@ -97,7 +99,7 @@
               <div class="score-label"><strong id="customer-score"></strong><span>Estimated risk</span></div>
             </div>
             <div id="influences" class="bar-list" aria-live="polite"></div>
-            <p class="fine">Each bar compares one input with a typical value. Values show changes in estimated risk, in percentage points.</p>
+            <p class="fine">Each bar shows how much this detail changes the score compared with a typical value. A rise from 20% to 25% is 5 percentage points. These differences don’t prove what caused someone to leave.</p>
           </div>
           <div class="card list-card">
             <div class="section-head list-head">
@@ -145,7 +147,7 @@
             <div class="field">
               <div class="range-label"><label for="success">Assumed offer success</label><output id="success-value" for="success">15%</output></div>
               <input id="success" type="range" min="0" max="100" value="15" aria-describedby="success-hint">
-              <p class="fine" id="success-hint">Share of customers who would leave but stay because of the offer.</p>
+              <p class="fine" id="success-hint">Of the people who would otherwise leave, how many would the offer persuade to stay?</p>
             </div>
             <details class="format-help budget">
               <summary>Set a campaign budget</summary>
@@ -154,7 +156,7 @@
           </form>
 
           <div class="card chart-card plan-result">
-            <div class="section-head"><h2>Scenario result</h2><p class="muted">A planning estimate based on your inputs and model scores.</p></div>
+            <div class="section-head"><h2>Scenario result</h2><p class="muted">The model estimates risk. Only a real campaign can tell you how many people an offer persuades to stay.</p></div>
             <p id="invalid-plan" class="feedback error" hidden></p>
             <div id="plan-values">
               <div id="decision" class="decision" aria-live="polite">
@@ -182,7 +184,7 @@
       <section id="history" role="tabpanel" aria-labelledby="tab-history" hidden>
         <div class="history-grid">
           <div class="card chart-card">
-            <div class="section-head"><h2>Observed customer outcomes</h2><p class="muted">Known outcomes in the historical data.</p></div>
+            <div class="section-head"><h2>Who actually left?</h2><p class="muted">All customers with a recorded outcome, including those used for training.</p></div>
             <div id="outcomes" class="bar-list"></div>
           </div>
           <div class="card chart-card">
@@ -192,14 +194,14 @@
             <div id="groups" class="bar-list groups" aria-live="polite"></div>
           </div>
           <div class="card chart-card evaluation">
-            <div class="section-head"><h2>How the predictions performed</h2><p id="evaluation-meta" class="muted"></p></div>
+            <div class="section-head"><h2>How well did the model do?</h2><p id="evaluation-meta" class="muted"></p></div>
             <div id="model-chart" class="model-chart"></div>
             <div class="model-detail">
               <label for="evaluation-model">Show results for</label>
               <select id="evaluation-model"></select>
             </div>
-            <p id="ranking-quality" aria-live="polite"></p>
-            <details><summary>More about model accuracy</summary><p id="quality-detail" class="muted"></p></details>
+            <p id="ranking-quality" class="insight" aria-live="polite"></p>
+            <details><summary>Technical measures and definitions</summary><p id="quality-detail" class="muted"></p></details>
             <div id="evaluation-counts" class="evaluation-counts"></div>
           </div>
         </div>

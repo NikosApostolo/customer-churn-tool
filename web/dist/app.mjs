@@ -177,7 +177,7 @@ function showDataset(result) {
   $('dashboard').hidden = false;
   $('tab-history').hidden = !data.history;
   const modes = {
-    demo: ['Demo data', 'Held-out scores from the public IBM Telco dataset'],
+    demo: ['Demo data', 'IBM customers kept separate from model training'],
     historical: ['Historical analysis', 'Estimated risk on held-out customers'],
     'active-trained': ['New customer predictions', 'Uses the model trained on your historical CSV'],
     'active-ibm': ['New customer predictions', 'Uses the built-in IBM Telco model'],
@@ -218,6 +218,8 @@ function binFor(risk) { return Math.min(3, Math.floor(risk * 4)); }
 function renderBins() {
   const counts = [0, 0, 0, 0];
   for (const row of data.ranked) counts[binFor(row.risk)]++;
+  const high = counts[2] + counts[3];
+  $('risk-insight').textContent = `${num.format(high)} of ${num.format(data.ranked.length)} customers have at least a 50% estimated chance of leaving.`;
   $('risk-bins').replaceChildren(...riskRanges.map((label, i) => {
     const share = counts[i] / data.ranked.length;
     return bar(label, num.format(counts[i]), share * 100, {
@@ -326,7 +328,7 @@ function renderHistory() {
   const field = history.fields.includes('Contract') ? 'Contract' : history.fields[0];
   fillSelect($('group-field'), history.fields.map(value => ({ value, text: fieldName(value) })), field);
   renderGroups();
-  $('evaluation-meta').textContent = `${num.format(history.testSize)} held-out customers. The selected model is ${data.winner}. Customers at 50% estimated risk or higher are flagged.`;
+  $('evaluation-meta').textContent = `${num.format(history.testSize)} customers kept out of training. The selected model is ${data.winner}. Customers at 50% estimated risk or higher are flagged.`;
   $('model-chart').replaceChildren(...history.metrics.map(record => {
     const card = element('section', undefined, 'model-card');
     card.append(element('h3', record.name));
@@ -357,9 +359,9 @@ function renderEvaluationCounts() {
   const [[tn, fp], [fn, tp]] = record.matrix;
   const f1 = 2 * tp / (2 * tp + fp + fn);
   $('ranking-quality').textContent = record.ap == null
-    ? 'Only counts are available for this comparison model. Select the winning model for ranking results.'
-    : `Average precision was ${percent.format(record.ap)}. For context, ${percent.format(record.prevalence)} of the test customers left. A useful ranking puts more of them near the top.`;
-  $('quality-detail').textContent = `F1 at the 50% cutoff is ${f1.toFixed(3)}. It balances precision and recall. ` +
+    ? 'This comparison model has no saved ranking scores. Select the winning model to see average precision.'
+    : `The ranking scored ${percent.format(record.ap)} on average precision. Giving everyone the same score would yield ${percent.format(record.prevalence)}, the share who left. Higher is better.`;
+  $('quality-detail').textContent = `Average precision measures how well the ranking puts people who left near the top. F1 at the 50% cutoff is ${f1.toFixed(3)}. It balances precision and recall. ` +
     (record.auc == null ? '' : `ROC AUC is ${record.auc.toFixed(3)} (higher is better). The Brier score is ${record.brier.toFixed(3)} (lower means smaller probability errors). These results describe the test group only.`);
   $('evaluation-counts').replaceChildren(...[
     ['Churners flagged', tp], ['Churners missed', fn], ['False alarms', fp], ['Stayers correctly unflagged', tn],
@@ -395,14 +397,14 @@ function renderPlan() {
     if (result.net < -.005) {
       status = 'loss';
       label = 'Estimated loss';
-      text = 'At these assumptions, offer costs exceed the avoided loss.';
+      text = 'You would spend more on offers than you expect to save.';
     } else if (result.net > .005) {
       status = 'gain';
       label = 'Estimated gain';
       text = 'This gain depends on the assumed offer success. Actual results may differ.';
     } else {
       label = 'Estimated break-even';
-      text = 'At these assumptions, estimated avoided loss and offer costs balance.';
+      text = 'The expected savings just cover the cost of the offers.';
     }
     if (result.breakEven > 100) text = 'Even 100% offer success would not cover the modeled cost.';
   }

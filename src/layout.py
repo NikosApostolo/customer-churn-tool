@@ -28,8 +28,8 @@ def landing_intro() -> None:
     """A short, semantic introduction with an honest project contribution."""
     st.markdown('''<div class="landing-hero">
 <div class="landing-eyebrow"><span class="landing-dot"></span>CUSTOMER CHURN</div>
-<h1 class="landing-title">Understand<br><span>who may leave.</span></h1>
-<p class="landing-lead">Customer risk, clear explanations, and retention costs in one workflow.</p>
+<h1 class="landing-title">Which customers<br><span>might leave?</span></h1>
+<p class="landing-lead">Churn means losing a customer. See who is most at risk and whether an offer could pay for itself.</p>
 </div>''', unsafe_allow_html=True)
 
 
