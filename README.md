@@ -1,27 +1,14 @@
 # Telecom Churn Prediction
 
-[Open the live app](https://nikosapostolo.github.io/customer-churn-tool/) · [Run it locally](#run-locally)
+Which customers are most likely to leave, and would an offer pay for itself? Try the IBM Telco demo or upload a CSV. The browser version processes customer files locally.
 
-Identify customers at risk of leaving and test whether a retention offer could be worth the cost. The dashboard brings telecom customer risk, individual explanations, and the cost of acting on the same ranking into one workflow. Try the IBM Telco demo or upload a single CSV. The browser processes the file locally.
+![Held-out results for the IBM demo](docs/dashboard.jpg)
 
-![Current customer risk dashboard showing the risk distribution, individual customer details, and ranked customers](docs/images/overview.jpg)
+## What the demo shows
 
-<details>
-<summary>More screenshots of the current app</summary>
+The exported XGBoost model scored **1,409 held-out customers**. Of those, 374 left. Average precision was **66.7%** against a **26.5%** churn rate. At the 50% cutoff, the model flagged 188 customers who left and 95 who stayed. It missed 186 churners.
 
-**Start an analysis**
-
-![Current landing page with the CSV picker and demo button](docs/images/welcome.jpg)
-
-**Historical results**
-
-![Current historical results with customer outcomes, churn by group, and held-out model performance](docs/images/models.jpg)
-
-**Retention plan**
-
-![Current retention planner showing an estimated loss, offer assumptions, and savings by contact share](docs/images/campaign.jpg)
-
-</details>
+These figures describe one historical split. Test the ranking on later customer outcomes before relying on it for a new population. [How to interpret the results](docs/browser-evaluation.md)
 
 ## What you can do
 
@@ -50,6 +37,20 @@ python -m http.server 8000 --bind 127.0.0.1 --directory web/dist
 ```
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The browser app is in [`web/dist/`](web/dist/), including the demo data and model assets. The original Python/Streamlit implementation is in [`app.py`](app.py) and [`src/`](src/). Its [methodology](docs/METHODOLOGY.md) and [model experiments](docs/MODEL_IMPROVEMENT.md) document the earlier implementation.
+
+## Reproduce the checks
+
+Use Node.js 24 and run `node --test tests/browser.test.mjs` to reproduce the demo and check browser training, CSV validation and offer calculations.
+
+For the separate Streamlit version, create a Python 3.11 virtual environment, activate it, then run:
+
+```sh
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m streamlit run app.py
+```
+
+The Python version sends uploads to the Streamlit process. Use a trusted local environment for sensitive data.
 
 Demo data source: [IBM Telco Customer Churn](https://github.com/IBM/telco-customer-churn-on-icp4d).
 

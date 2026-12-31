@@ -8,7 +8,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     average_precision_score, brier_score_loss, confusion_matrix,
-    precision_score, recall_score,
+    precision_score, recall_score, f1_score, roc_auc_score,
 )
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
@@ -72,6 +72,9 @@ def train_models(X: pd.DataFrame, y: pd.Series) -> dict[str, Any]:
             "Model": name, "Validation AP": validation[name],
             "Test precision": precision_score(truth, predicted, zero_division=0),
             "Test recall": recall_score(truth, predicted, zero_division=0),
+            "Test prevalence": float(truth.mean()),
+            "Test F1": f1_score(truth, predicted, zero_division=0),
+            "Test ROC AUC": roc_auc_score(truth, probability),
             "Test AP": average_precision_score(truth, probability),
             "Test Brier": brier_score_loss(truth, probability),
         })

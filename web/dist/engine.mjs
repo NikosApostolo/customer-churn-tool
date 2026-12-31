@@ -156,6 +156,8 @@ export function prepare(file, { label, schema } = {}) {
       throw new Error(`“${field.name}” has too many categories. Remove identifiers or free-text columns.`);
     }
   }
+  const emptyRow = X.findIndex(row => row.every(value => value === null));
+  if (emptyRow >= 0) throw new Error(`Data row ${emptyRow + 1} has no usable customer inputs. Check missing values and number formats.`);
   const ignored = names.filter(name => name !== 'customerID' && name !== label && !schema.some(field => field.name === name));
   let y = null;
   if (label) {
@@ -381,11 +383,30 @@ function averagePrecision(truth, scores) {
   return precision / positive;
 }
 
-function evaluate(name, truth, scores) {
+export function evaluate(name, truth, scores) {
+  if (scores.length !== truth.length || !truth.includes(0) || !truth.includes(1) ||
+      truth.some(y => y !== 0 && y !== 1) || scores.some(p => !Number.isFinite(p) || p < 0 || p > 1)) {
+    throw new Error('Evaluation requires both outcomes and one valid probability per customer.');
+  }
   const matrix = [[0, 0], [0, 0]];
   for (const [index, value] of truth.entries()) matrix[value][Number(scores[index] >= .5)]++;
   const [[, fp], [fn, tp]] = matrix;
-  return { name, matrix, precision: tp + fp ? tp / (tp + fp) : null, recall: tp / (tp + fn) };
+  const positives = tp + fn, negatives = truth.length - positives;
+  const prevalence = positives / truth.length;
+  const brier = scores.reduce((sum, p, i) => sum + (p - truth[i]) ** 2, 0) / truth.length;
+  // Count correctly ordered positive-negative pairs, giving tied scores half credit.
+  const ordered = scores.map((p, i) => [p, truth[i]]).sort((a,b) => a[0] - b[0]);
+  let pairs = 0, below = 0;
+  for (let i = 0; i < ordered.length;) {
+    let j = i, left = 0;
+    while (j < ordered.length && ordered[j][0] === ordered[i][0]) left += ordered[j++][1];
+    const stayed = j - i - left;
+    pairs += left * (below + stayed / 2);
+    below += stayed;
+    i = j;
+  }
+  return { name, matrix, prevalence, brier, ap: averagePrecision(truth, scores),
+    auc: pairs / (positives * negatives), f1: 2 * tp / (2 * tp + fp + fn), precision: tp + fp ? tp / (tp + fp) : null, recall: tp / (tp + fn) };
 }
 
 export function train(data) {
@@ -464,6 +485,8 @@ export function groups(data, name) {
 }
 
 export function estimate(ranked, share, cost, value, success, budget = null, prefix = null) {
+  if (![share, cost, value, success, budget ?? 0].every(x => Number.isFinite(x) && x >= 0)
+      || share > 100 || success > 100) throw new RangeError('Check offer amounts and percentages.');
   const contacted = Math.ceil(ranked.length * share / 100);
   const expected = prefix ? prefix[contacted] : ranked.slice(0, contacted).reduce((sum, row) => sum + row.risk, 0);
   const benefit = expected * value * success / 100;

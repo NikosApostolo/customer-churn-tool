@@ -355,6 +355,12 @@ async function renderGroups() {
 function renderEvaluationCounts() {
   const record = data.history.metrics.find(({ name }) => name === $('evaluation-model').value);
   const [[tn, fp], [fn, tp]] = record.matrix;
+  const f1 = 2 * tp / (2 * tp + fp + fn);
+  $('ranking-quality').textContent = record.ap == null
+    ? 'Only counts are available for this comparison model. Select the winning model for ranking results.'
+    : `Average precision was ${percent.format(record.ap)}. For context, ${percent.format(record.prevalence)} of the test customers left. A useful ranking puts more of them near the top.`;
+  $('quality-detail').textContent = `F1 at the 50% cutoff is ${f1.toFixed(3)}. It balances precision and recall. ` +
+    (record.auc == null ? '' : `ROC AUC is ${record.auc.toFixed(3)} (higher is better). The Brier score is ${record.brier.toFixed(3)} (lower means smaller probability errors). These results describe the test group only.`);
   $('evaluation-counts').replaceChildren(...[
     ['Churners flagged', tp], ['Churners missed', fn], ['False alarms', fp], ['Stayers correctly unflagged', tn],
   ].map(([label, value]) => {
