@@ -22,7 +22,7 @@ These figures describe one historical split. Test the ranking on later customer 
 
 | View | What it shows |
 | --- | --- |
-| **Customer risk** | See the distribution of estimated risk, filter or search the ranking, and download it as a CSV. Open a customer to see how the score changes when one input at a time is compared with a typical value. |
+| **Customer risk** | See the distribution of estimated risk, filter or search the ranking, and download every matching row across all pages. Clear both filters to download the whole ranking. Open a customer to see how the score changes when one input at a time is compared with a typical value. |
 | **Historical results** | Review observed churn, compare groups, and see how the models performed on held-out customers. This view appears when historical outcomes are available. |
 | **Retention plan** | Adjust the contact share, offer cost, customer value, assumed success rate, and optional budget. See the estimated gain or loss, the success rate needed to break even, and the zero-contact baseline. |
 
@@ -38,7 +38,7 @@ The two built-in telecom profiles were evaluated separately. See the [browser mo
 
 ## Run locally
 
-From the repository root:
+The browser app needs Python 3 to serve the files locally. No Python packages are needed for this version. From the repository root, run
 
 ```bash
 python -m http.server 8000 --bind 127.0.0.1 --directory web/dist
