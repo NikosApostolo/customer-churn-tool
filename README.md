@@ -2,11 +2,19 @@
 
 Which customers are most likely to leave, and would an offer pay for itself? Try the IBM Telco demo or upload a CSV. The browser version processes customer files locally.
 
-![Held-out results for the IBM demo](docs/dashboard.jpg)
+[Run the app](#run-locally) · [Prepare a CSV](#using-your-own-csv)
+
+**Try the demo** and select a risk bar to see the customers in that range. Then open **Retention plan** and raise the offer cost to see when the plan starts losing money.
+
+![Customer risk groups and ranked customers in the IBM demo](docs/dashboard.jpg)
 
 ## What the demo shows
 
-The exported XGBoost model scored **1,409 held-out customers**. Of those, 374 left. Average precision was **66.7%** against a **26.5%** churn rate. At the 50% cutoff, the model flagged 188 customers who left and 95 who stayed. It missed 186 churners.
+The demo uses 7,043 IBM sample records. We set aside **1,409 customers** before training the model so we could check its predictions against what happened. Of those customers, 374 left (**26.5%**).
+
+XGBoost scored **66.7% average precision**. This measures how well the model puts customers who left near the top of the list. It does not mean 66.7% of all predictions were correct.
+
+At the 50% cutoff, the model flagged 188 customers who left and 95 who stayed. It missed 186 churners.
 
 These figures describe one historical split. Test the ranking on later customer outcomes before relying on it for a new population. [How to interpret the results](docs/browser-evaluation.md)
 
