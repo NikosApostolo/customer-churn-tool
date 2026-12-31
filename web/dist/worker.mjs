@@ -1,4 +1,4 @@
-import { parseCSV, outcomeOptions, profileFor, prepare, profileSchema, train, ranking, influences, groups } from './engine.mjs';
+import { evaluate, parseCSV, outcomeOptions, profileFor, prepare, profileSchema, train, ranking, influences, groups } from './engine.mjs';
 
 let historical = null;
 let current = null;
@@ -43,6 +43,12 @@ function setHistorical(file, name, model, label, mode) {
   const data = prepare(file, { label });
   model ??= train(data);
   const ranked = ranking(data, model, model.test);
+  if (model.exported) {
+    // The exported profile contains scores for the winner only.
+    const metrics = model.metrics.map(row => row.name === model.winner
+      ? evaluate(row.name, ranked.map(r => r.actual), ranked.map(r => r.risk)) : row);
+    model = { ...model, metrics };
+  }
   const history = { data, model };
   const next = { data, model, ranked, name, mode, notes: recordNotes(data), history };
   historical = history;
@@ -54,6 +60,9 @@ function setHistorical(file, name, model, label, mode) {
 function scoreActive(file, name, model, history, mode) {
   const data = prepare(file, { schema: profileSchema(model) });
   const notes = recordNotes(data);
+  const unfamiliar = data.X.filter(row => model.columns.some((column, i) =>
+    column.categories && row[i] !== null && !column.categories.includes(row[i]))).length;
+  if (unfamiliar) notes.push(`${unfamiliar} customers have unfamiliar categories. Check spelling and category definitions before using their scores.`);
   if (history?.data.hasIDs && data.hasIDs) {
     const priorIds = new Set(history.data.ids);
     const overlap = data.ids.reduce((count, id) => count + Number(priorIds.has(id)), 0);
