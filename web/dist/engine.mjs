@@ -15,7 +15,7 @@ const targets = new Map([
   ...['yes', '1', '1.0', 'true', 'churned', 'left'].map(value => [value, 1]),
   ...['no', '0', '0.0', 'false', 'retained', 'stayed'].map(value => [value, 0]),
 ]);
-const excluded = /(?:^|[^a-z0-9])(id|name|email|address|phone|churn|attrition|target|label|outcome|status|exit|cancellation|retention|probability|prediction|score|reason)(?:$|[^a-z0-9])/i;
+const excluded = /(?:^|[^a-z0-9])(id|name|email|address|phone|churn|churned|cancelled|canceled|exited|attrition|target|label|outcome|status|exit|cancellation|retention|probability|prediction|score|reason)(?:$|[^a-z0-9])/i;
 const absent = new Set(['', 'na', 'n/a', 'null', 'none', 'nan']);
 
 function key(name) {
@@ -126,7 +126,7 @@ export function prepare(file, { label, schema } = {}) {
     schema = known.map(name => ({ name, numeric: NONNEGATIVE.has(name) }));
     if (!schema.length) {
       for (const [index, name] of names.entries()) {
-        if (name === label || name === 'Churn' || name === 'customerID' || excluded.test(name)) continue;
+        if (name === label || name === 'Churn' || name === 'customerID' || excluded.test(name.replace(/([a-z0-9])([A-Z])/g, '$1 $2'))) continue;
         const values = rows.map(row => rawValue(row[index])).filter(value => value !== null);
         if (!values.length) continue;
         const numeric = values.every(value => number(value) !== null);
@@ -489,6 +489,10 @@ export function estimate(ranked, share, cost, value, success, budget = null, pre
       || share > 100 || success > 100) throw new RangeError('Check offer amounts and percentages.');
   const contacted = Math.ceil(ranked.length * share / 100);
   const expected = prefix ? prefix[contacted] : ranked.slice(0, contacted).reduce((sum, row) => sum + row.risk, 0);
+  if (!Number.isFinite(expected) || expected < 0 || expected > contacted ||
+      (!prefix && ranked.slice(0, contacted).some(({risk}) => !Number.isFinite(risk) || risk < 0 || risk > 1))) {
+    throw new RangeError('Each customer needs a valid risk between 0 and 1.');
+  }
   const benefit = expected * value * success / 100;
   const spend = contacted * cost;
   const net = benefit - spend;

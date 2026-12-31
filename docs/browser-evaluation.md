@@ -22,3 +22,16 @@ For 100 contacts averaging 40% risk, the model expects 40 departures without act
 Use one row per customer and fields known at the decision date. Remove identifiers from predictors and omit cancellation dates, exit surveys and other outcomes. Automatic schema detection examines the uploaded columns and cannot identify every source of leakage. Unseen categories can produce all-zero indicators. Check the CSV notes, review missing fields, and evaluate on a later period when behaviour may have changed.
 
 [Average precision definition](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.average_precision_score.html) · [Earlier model experiments](MODEL_IMPROVEMENT.md)
+
+## How close were predicted risks to observed churn?
+
+On the 1,409 IBM test customers, the average squared probability error (Brier score) was 0.135. Predicting the test group's churn rate for everyone gives 0.195. Lower is better.
+
+| Risk | Customers | Mean estimate | Actually left |
+| --- | ---: | ---: | ---: |
+| Below 25% | 813 | 7.6% | 9.2% |
+| 25% to below 50% | 313 | 38.5% | 35.5% |
+| 50% to below 75% | 203 | 61.1% | 59.6% |
+| 75% and above | 80 | 82.0% | 83.8% |
+
+These are group averages from one historical split. Before using a new CSV, remove anything recorded after the prediction date, including cancellation details. Automatic header checks cannot detect every form of leakage. Check forecasts against later outcomes before using them to set an offer budget.
