@@ -1,5 +1,7 @@
 # Telecom Churn Prediction
 
+**[Try the live churn demo](https://nikosapostolo.github.io/customer-churn-tool/)**
+
 Which customers are most likely to leave, and would an offer pay for itself? Try the IBM Telco demo or upload a CSV. The browser version processes customer files locally.
 
 [Run the app](#run-locally) · [Prepare a CSV](#using-your-own-csv)
