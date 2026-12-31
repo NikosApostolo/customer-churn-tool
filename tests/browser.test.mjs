@@ -51,3 +51,10 @@ test('unfamiliar headers cannot supply common post-outcome fields', () => {
   assert.throws(()=>estimate([{risk:-.1},{risk:.7}],100,1,100,20), RangeError);
   assert.throws(()=>estimate([{risk:.4}],100,1,100,20,null,[0]), RangeError);
 });
+
+test('spreadsheet exports handle BOM, quoted delimiters and incomplete rows', () => {
+  const file = parseCSV('\uFEFFcustomerID;tenure\r\n"shop;1";12\r\n"shop""2";3');
+  assert.deepEqual(prepare(file).ids,['shop;1','shop"2']);
+  assert.throws(()=>parseCSV('id,tenure\na,1\nb'),/different number/);
+  assert.throws(()=>prepare(parseCSV('id,tenure\na,1\na,2')),/unique/);
+});

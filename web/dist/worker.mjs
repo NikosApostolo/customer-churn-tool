@@ -76,9 +76,11 @@ function scoreActive(file, name, model, history, mode) {
 async function run({ action, text, name, label, index, field }) {
   switch (action) {
     case 'demo': {
-      const response = await fetch(new URL('./data/ibm.csv', import.meta.url));
+      const [response, model] = await Promise.all([
+        fetch(new URL('./data/ibm.csv', import.meta.url)), profile('ibm'),
+      ]);
       if (!response.ok) throw new Error('The demo could not be loaded. Please try again.');
-      return setHistorical(parseCSV(await response.text()), 'IBM Telco demo', await profile('ibm'), 'Churn', 'demo');
+      return setHistorical(parseCSV(await response.text()), 'IBM Telco demo', model, 'Churn', 'demo');
     }
     case 'inspect': {
       pending = null;
