@@ -1,0 +1,71 @@
+name: Publish browser app
+on:
+  push:
+    branches: [main]
+  public:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      enabled: ${{ steps.hosting.outputs.enabled }}
+    steps:
+      - name: Check Pages availability
+        id: hosting
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_pages')
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+          if [ "$enabled" = false ]; then
+            echo "::notice::Select GitHub Actions in Settings → Pages to enable deployment."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.hosting.outputs.enabled == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: steps.hosting.outputs.enabled == 'true'
+        with:
+          node-version: '24'
+      - if: steps.hosting.outputs.enabled == 'true'
+        run: node --test tests/browser.test.mjs
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.hosting.outputs.enabled == 'true'
+        with:
+          path: web/dist
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Check public files without credentials
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for file in index.html app.mjs worker.mjs data/ibm.json data/ibm.csv data/telecom2020.json; do
+            curl -fsSL --retry 5 --retry-all-errors --max-time 30 "${SITE%/}/$file" -o "$RUNNER_TEMP/asset"
+            test -s "$RUNNER_TEMP/asset"
+            if [ "$file" = index.html ]; then
+              grep -Fq 'app.mjs' "$RUNNER_TEMP/asset"
+            fi
+          done
+          echo "[Open live demo]($SITE)" >> "$GITHUB_STEP_SUMMARY"
